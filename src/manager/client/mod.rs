@@ -136,22 +136,23 @@ fn set_user<T>(req: &mut tonic::Request<T>, user_id: &str) -> Result<(), tonic::
 
 impl EntryClient {
     /// Totals grouped by (category, day) over `[date_from, date_to)`.
+    /// Entry requires the caller's `x-user-id` on this internal RPC too.
     pub async fn period_totals_daily(
         &mut self,
+        user_id: &str,
         budget_id: &str,
         date_from: &str,
         date_to: &str,
     ) -> Result<Vec<PeriodTotalsRow>, tonic::Status> {
-        let resp = self
-            .inner
-            .get_period_totals(PeriodTotalsRequest {
-                budget_ids: vec![budget_id.to_string()],
-                date_from: date_from.to_string(),
-                date_to: date_to.to_string(),
-                group_by_category: true,
-                group_by_day: true,
-            })
-            .await?;
+        let mut req = tonic::Request::new(PeriodTotalsRequest {
+            budget_ids: vec![budget_id.to_string()],
+            date_from: date_from.to_string(),
+            date_to: date_to.to_string(),
+            group_by_category: true,
+            group_by_day: true,
+        });
+        set_user(&mut req, user_id)?;
+        let resp = self.inner.get_period_totals(req).await?;
         Ok(resp.into_inner().rows)
     }
 }

@@ -135,6 +135,7 @@ impl InsightBiz {
             .lock()
             .await
             .period_totals_daily(
+                user_id,
                 &req.budget_id,
                 &philand_time::period::ymd(periods[0].0),
                 &philand_time::period::ymd(periods[periods.len() - 1].1),
