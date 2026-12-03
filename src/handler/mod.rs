@@ -1,11 +1,10 @@
+use crate::manager::biz::InsightBiz;
 use crate::pb::service::insight::insight_service_server::InsightService;
 use crate::pb::service::insight::{
-    PeriodSummary, PeriodSummaryRequest,
     CategoryDrilldownRequest, CategoryDrilldownResponse, MonthlySummaryRequest,
-    MonthlySummaryResponse, NetWorthRequest, NetWorthResponse, WeeklySummaryRequest,
-    WeeklySummaryResponse, YearlySummaryRequest, YearlySummaryResponse,
+    MonthlySummaryResponse, NetWorthRequest, NetWorthResponse, PeriodSummary, PeriodSummaryRequest,
+    WeeklySummaryRequest, WeeklySummaryResponse, YearlySummaryRequest, YearlySummaryResponse,
 };
-use crate::manager::biz::InsightBiz;
 use std::sync::Arc;
 use tonic::{Request, Response, Status};
 

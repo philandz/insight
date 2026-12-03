@@ -15,7 +15,10 @@ pub fn user_id_from_metadata(meta: &MetadataMap) -> Result<String, tonic::Status
 #[allow(clippy::result_large_err)]
 pub fn non_empty(v: &str, field: &str) -> Result<(), tonic::Status> {
     if v.is_empty() {
-        Err(tonic::Status::invalid_argument(format!("{} must not be empty", field)))
+        Err(tonic::Status::invalid_argument(format!(
+            "{} must not be empty",
+            field
+        )))
     } else {
         Ok(())
     }

@@ -1,17 +1,16 @@
+use crate::manager::client::{BudgetClient, CategoryClient, EntryClient};
 use crate::manager::period_summary::{compute, Rollover};
+use crate::manager::repository::InsightRepository;
+use crate::pb::service::entry::EntryKind;
 use crate::pb::service::insight::{
-    PeriodSummary, PeriodSummaryRequest,
-    BudgetNetWorth, CategoryDrilldownResponse, CategoryTotal, DrilledEntry,
-    CategoryDrilldownRequest, MonthlySummaryRequest, MonthlySummaryResponse,
-    NetWorthRequest, NetWorthResponse, WeeklySummaryRequest, WeeklySummaryResponse,
+    BudgetNetWorth, CategoryDrilldownRequest, CategoryDrilldownResponse, CategoryTotal,
+    DrilledEntry, MonthlySummaryRequest, MonthlySummaryResponse, NetWorthRequest, NetWorthResponse,
+    PeriodSummary, PeriodSummaryRequest, WeeklySummaryRequest, WeeklySummaryResponse,
     YearlySummaryRequest, YearlySummaryResponse,
 };
-use crate::pb::service::entry::EntryKind;
-use crate::manager::client::{BudgetClient, CategoryClient, EntryClient};
-use crate::manager::repository::InsightRepository;
 use std::sync::Arc;
-use tonic::Status;
 use tokio::sync::Mutex;
+use tonic::Status;
 
 /// Sums of one set of entries. Transfers are tracked separately and never touch
 /// income/expense/net (plan I3).
@@ -117,7 +116,9 @@ impl InsightBiz {
         };
 
         let tz: chrono_tz::Tz = tz_name.parse().unwrap_or(chrono_tz::Asia::Ho_Chi_Minh);
-        let today = tz.from_utc_datetime(&chrono::Utc::now().naive_utc()).date_naive();
+        let today = tz
+            .from_utc_datetime(&chrono::Utc::now().naive_utc())
+            .date_naive();
         let from_offset = offset - LOOKBACK;
         let plans = category
             .lock()
@@ -128,7 +129,9 @@ impl InsightBiz {
             .map(|o| philand_time::period::shift_period(today, start_day, o))
             .collect();
         if plans.len() != periods.len() {
-            return Err(Status::internal("plan range does not match requested periods"));
+            return Err(Status::internal(
+                "plan range does not match requested periods",
+            ));
         }
         let rows = self
             .entry_client
@@ -141,7 +144,14 @@ impl InsightBiz {
                 &philand_time::period::ymd(periods[periods.len() - 1].1),
             )
             .await?;
-        Ok(compute(&req.budget_id, &periods, &plans, &rows, policy, today))
+        Ok(compute(
+            &req.budget_id,
+            &periods,
+            &plans,
+            &rows,
+            policy,
+            today,
+        ))
     }
 
     fn map_err(e: impl ToString) -> Status {
@@ -177,7 +187,11 @@ impl InsightBiz {
             .compute_monthly_totals(user_id, &req.budget_id, req.year, req.month as u32)
             .await?;
         let (income, expense, net) = (cur.income, cur.expense, cur.net());
-        let savings_rate = if income > 0 { net as f64 / income as f64 } else { 0.0 };
+        let savings_rate = if income > 0 {
+            net as f64 / income as f64
+        } else {
+            0.0
+        };
 
         let (prior_year, prior_month) = if req.month == 1 {
             (req.year - 1, 12)
@@ -205,11 +219,18 @@ impl InsightBiz {
         })
     }
 
-    async fn compute_weekly_totals(&self, user_id: &str, budget_id: &str, week_start: &str) -> Result<Totals, Status> {
+    async fn compute_weekly_totals(
+        &self,
+        user_id: &str,
+        budget_id: &str,
+        week_start: &str,
+    ) -> Result<Totals, Status> {
         let date_from = week_start.to_string();
         let base = chrono::NaiveDate::parse_from_str(week_start, "%Y-%m-%d")
             .map_err(|e| Self::map_err(e.to_string()))?;
-        let date_to = (base + chrono::Duration::days(6)).format("%Y-%m-%d").to_string();
+        let date_to = (base + chrono::Duration::days(6))
+            .format("%Y-%m-%d")
+            .to_string();
 
         let mut client = self.entry_client.lock().await;
         let resp = client
@@ -225,7 +246,9 @@ impl InsightBiz {
         user_id: &str,
         req: WeeklySummaryRequest,
     ) -> Result<WeeklySummaryResponse, Status> {
-        let t = self.compute_weekly_totals(user_id, &req.budget_id, &req.week_start).await?;
+        let t = self
+            .compute_weekly_totals(user_id, &req.budget_id, &req.week_start)
+            .await?;
         Ok(WeeklySummaryResponse {
             income: t.income,
             expense: t.expense,
@@ -244,15 +267,22 @@ impl InsightBiz {
         use crate::pb::service::budget::BudgetType;
 
         let mut client = self.budget_client.lock().await;
-        let resp = client.list_budgets(&req.org_id, user_id).await.map_err(Self::map_err)?;
+        let resp = client
+            .list_budgets(&req.org_id, user_id)
+            .await
+            .map_err(Self::map_err)?;
 
         let mut budgets = vec![];
         for b in resp.budgets.iter() {
-            if BudgetType::try_from(b.budget_type).unwrap_or(BudgetType::Unspecified) == BudgetType::Sharing {
+            if BudgetType::try_from(b.budget_type).unwrap_or(BudgetType::Unspecified)
+                == BudgetType::Sharing
+            {
                 continue;
             }
 
-            let budget_id = b.base.as_ref()
+            let budget_id = b
+                .base
+                .as_ref()
                 .map(|base| base.id.clone())
                 .unwrap_or_default();
 
@@ -305,7 +335,14 @@ impl InsightBiz {
     ) -> Result<CategoryDrilldownResponse, Status> {
         let mut client = self.entry_client.lock().await;
         let resp = client
-            .list_entries(user_id, &req.budget_id, &req.date_from, &req.date_to, Some(req.category_id.as_str()), 500)
+            .list_entries(
+                user_id,
+                &req.budget_id,
+                &req.date_from,
+                &req.date_to,
+                Some(req.category_id.as_str()),
+                500,
+            )
             .await
             .map_err(Self::map_err)?;
 
@@ -321,9 +358,7 @@ impl InsightBiz {
                     EntryKind::Expense => "EXPENSE",
                     _ => "UNKNOWN",
                 };
-                let entry_id = e.base.as_ref()
-                    .map(|b| b.id.clone())
-                    .unwrap_or_default();
+                let entry_id = e.base.as_ref().map(|b| b.id.clone()).unwrap_or_default();
                 DrilledEntry {
                     entry_id,
                     entry_date: e.entry_date.clone(),
@@ -352,7 +387,8 @@ impl InsightBiz {
             .await
             .map_err(Self::map_err)?;
 
-        let mut category_sums: std::collections::HashMap<String, i64> = std::collections::HashMap::new();
+        let mut category_sums: std::collections::HashMap<String, i64> =
+            std::collections::HashMap::new();
         let mut month_income_map = vec![0i64; 12];
         let mut month_expense_map = vec![0i64; 12];
         let mut biggest: Option<&crate::pb::service::entry::Entry> = None;
@@ -401,9 +437,7 @@ impl InsightBiz {
                     EntryKind::Expense => "EXPENSE",
                     _ => "UNKNOWN",
                 };
-                let entry_id = e.base.as_ref()
-                    .map(|b| b.id.clone())
-                    .unwrap_or_default();
+                let entry_id = e.base.as_ref().map(|b| b.id.clone()).unwrap_or_default();
                 DrilledEntry {
                     entry_id,
                     entry_date: e.entry_date.clone(),

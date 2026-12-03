@@ -14,9 +14,7 @@ use chrono::NaiveDate;
 
 use crate::pb::service::category::{BudgetPlan, CategoryType};
 use crate::pb::service::entry::PeriodTotalsRow;
-use crate::pb::service::insight::{
-    CategoryProgress, DailyPoint, PeriodSummary, ProgressStatus,
-};
+use crate::pb::service::insight::{CategoryProgress, DailyPoint, PeriodSummary, ProgressStatus};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Rollover {
@@ -90,8 +88,12 @@ pub fn compute(
     let (mut income, mut expense, mut tin, mut tout) = (0i64, 0i64, 0i64, 0i64);
     let mut first_active: Option<usize> = None;
     for r in rows {
-        let Some(day) = parse_day(&r.day) else { continue };
-        let Some(i) = period_index(periods, day) else { continue };
+        let Some(day) = parse_day(&r.day) else {
+            continue;
+        };
+        let Some(i) = period_index(periods, day) else {
+            continue;
+        };
         if r.expense != 0 || r.income != 0 || r.transfer_in != 0 || r.transfer_out != 0 {
             first_active = Some(first_active.map_or(i, |f| f.min(i)));
         }
@@ -171,7 +173,10 @@ pub fn compute(
         let planned = planned_of(t, &key);
         let carry = carry_in(&key);
         let s = spent[t].get(&key).copied().unwrap_or(0);
-        let archived = expense_cats.get(key.as_str()).map(|c| c.archived).unwrap_or(false);
+        let archived = expense_cats
+            .get(key.as_str())
+            .map(|c| c.archived)
+            .unwrap_or(false);
         if archived && planned == 0 && carry == 0 && s == 0 {
             continue;
         }
@@ -209,7 +214,11 @@ pub fn compute(
         (to - today).num_days()
     };
     let remaining = total_available - total_spent;
-    let safe_daily_spend = if days_left > 0 { remaining.max(0) / days_left } else { 0 };
+    let safe_daily_spend = if days_left > 0 {
+        remaining.max(0) / days_left
+    } else {
+        0
+    };
     let projected_pct = if total_available <= 0 || today < from {
         0.0
     } else if today >= to {

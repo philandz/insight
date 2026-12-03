@@ -36,7 +36,9 @@ impl MockEntryClient {
         }
     }
 
-    fn with_multi_budget_entries(entries: std::collections::HashMap<String, Vec<MockEntry>>) -> Self {
+    fn with_multi_budget_entries(
+        entries: std::collections::HashMap<String, Vec<MockEntry>>,
+    ) -> Self {
         Self {
             entries: Arc::new(entries),
         }
@@ -177,13 +179,62 @@ async fn monthly_delta_computed_from_prior_month() {
 async fn weekly_summary_7_day_range() {
     // Entries across 7 days (Mon-Sun) should all be included
     let entries = vec![
-        MockEntry { amount: 100, kind: 1, category_id: "c1".to_string(), entry_date: "2026-06-01".to_string(), description: "d1".to_string(), base_id: "e1".to_string() }, // Mon
-        MockEntry { amount: 200, kind: 2, category_id: "c1".to_string(), entry_date: "2026-06-02".to_string(), description: "d2".to_string(), base_id: "e2".to_string() }, // Tue
-        MockEntry { amount: 50, kind: 1, category_id: "c1".to_string(), entry_date: "2026-06-03".to_string(), description: "d3".to_string(), base_id: "e3".to_string() }, // Wed
-        MockEntry { amount: 75, kind: 2, category_id: "c1".to_string(), entry_date: "2026-06-04".to_string(), description: "d4".to_string(), base_id: "e4".to_string() }, // Thu
-        MockEntry { amount: 300, kind: 1, category_id: "c1".to_string(), entry_date: "2026-06-05".to_string(), description: "d5".to_string(), base_id: "e5".to_string() }, // Fri
-        MockEntry { amount: 400, kind: 2, category_id: "c1".to_string(), entry_date: "2026-06-06".to_string(), description: "d6".to_string(), base_id: "e6".to_string() }, // Sat
-        MockEntry { amount: 150, kind: 1, category_id: "c1".to_string(), entry_date: "2026-06-07".to_string(), description: "d7".to_string(), base_id: "e7".to_string() }, // Sun
+        MockEntry {
+            amount: 100,
+            kind: 1,
+            category_id: "c1".to_string(),
+            entry_date: "2026-06-01".to_string(),
+            description: "d1".to_string(),
+            base_id: "e1".to_string(),
+        }, // Mon
+        MockEntry {
+            amount: 200,
+            kind: 2,
+            category_id: "c1".to_string(),
+            entry_date: "2026-06-02".to_string(),
+            description: "d2".to_string(),
+            base_id: "e2".to_string(),
+        }, // Tue
+        MockEntry {
+            amount: 50,
+            kind: 1,
+            category_id: "c1".to_string(),
+            entry_date: "2026-06-03".to_string(),
+            description: "d3".to_string(),
+            base_id: "e3".to_string(),
+        }, // Wed
+        MockEntry {
+            amount: 75,
+            kind: 2,
+            category_id: "c1".to_string(),
+            entry_date: "2026-06-04".to_string(),
+            description: "d4".to_string(),
+            base_id: "e4".to_string(),
+        }, // Thu
+        MockEntry {
+            amount: 300,
+            kind: 1,
+            category_id: "c1".to_string(),
+            entry_date: "2026-06-05".to_string(),
+            description: "d5".to_string(),
+            base_id: "e5".to_string(),
+        }, // Fri
+        MockEntry {
+            amount: 400,
+            kind: 2,
+            category_id: "c1".to_string(),
+            entry_date: "2026-06-06".to_string(),
+            description: "d6".to_string(),
+            base_id: "e6".to_string(),
+        }, // Sat
+        MockEntry {
+            amount: 150,
+            kind: 1,
+            category_id: "c1".to_string(),
+            entry_date: "2026-06-07".to_string(),
+            description: "d7".to_string(),
+            base_id: "e7".to_string(),
+        }, // Sun
     ];
     // Filter: week_start="2026-06-01", week_end="2026-06-07"
     let week_entries: Vec<MockEntry> = entries
@@ -203,14 +254,23 @@ async fn weekly_summary_7_day_range() {
 #[tokio::test]
 async fn net_worth_filters_sharing_budgets() {
     let budgets = vec![
-        Budget { budget_id: "b1".to_string(), name: "Checking".to_string(), budget_type: 1 }, // Standard
-        Budget { budget_id: "b2".to_string(), name: "Sharing".to_string(), budget_type: 5 }, // Sharing — filter out
-        Budget { budget_id: "b3".to_string(), name: "Savings".to_string(), budget_type: 2 }, // Saving
+        Budget {
+            budget_id: "b1".to_string(),
+            name: "Checking".to_string(),
+            budget_type: 1,
+        }, // Standard
+        Budget {
+            budget_id: "b2".to_string(),
+            name: "Sharing".to_string(),
+            budget_type: 5,
+        }, // Sharing — filter out
+        Budget {
+            budget_id: "b3".to_string(),
+            name: "Savings".to_string(),
+            budget_type: 2,
+        }, // Saving
     ];
-    let non_sharing: Vec<_> = budgets
-        .iter()
-        .filter(|b| b.budget_type != 5)
-        .collect();
+    let non_sharing: Vec<_> = budgets.iter().filter(|b| b.budget_type != 5).collect();
     assert_eq!(non_sharing.len(), 2);
     assert_eq!(non_sharing[0].budget_id, "b1");
     assert_eq!(non_sharing[1].budget_id, "b3");
@@ -219,8 +279,22 @@ async fn net_worth_filters_sharing_budgets() {
 #[tokio::test]
 async fn net_worth_aggregates_multiple_budgets() {
     // Budget b1: net = 1000 (assets), Budget b2: net = -200 (liabilities)
-    let b1_entries = vec![MockEntry { amount: 1000, kind: 1, category_id: "c1".to_string(), entry_date: "2026-06-01".to_string(), description: "inc".to_string(), base_id: "e1".to_string() }];
-    let b2_entries = vec![MockEntry { amount: 200, kind: 2, category_id: "c1".to_string(), entry_date: "2026-06-01".to_string(), description: "exp".to_string(), base_id: "e2".to_string() }];
+    let b1_entries = vec![MockEntry {
+        amount: 1000,
+        kind: 1,
+        category_id: "c1".to_string(),
+        entry_date: "2026-06-01".to_string(),
+        description: "inc".to_string(),
+        base_id: "e1".to_string(),
+    }];
+    let b2_entries = vec![MockEntry {
+        amount: 200,
+        kind: 2,
+        category_id: "c1".to_string(),
+        entry_date: "2026-06-01".to_string(),
+        description: "exp".to_string(),
+        base_id: "e2".to_string(),
+    }];
 
     let compute_net = |entries: &[MockEntry]| {
         let (_income, _expense, net) = compute_net_from_entries(entries);
@@ -249,13 +323,38 @@ async fn net_worth_aggregates_multiple_budgets() {
 #[tokio::test]
 async fn category_drilldown_returns_entries_in_range() {
     let entries = vec![
-        MockEntry { amount: 100, kind: 2, category_id: "cat1".to_string(), entry_date: "2026-06-01".to_string(), description: "d1".to_string(), base_id: "e1".to_string() },
-        MockEntry { amount: 200, kind: 2, category_id: "cat1".to_string(), entry_date: "2026-06-15".to_string(), description: "d2".to_string(), base_id: "e2".to_string() },
-        MockEntry { amount: 300, kind: 2, category_id: "cat2".to_string(), entry_date: "2026-06-10".to_string(), description: "d3".to_string(), base_id: "e3".to_string() },
+        MockEntry {
+            amount: 100,
+            kind: 2,
+            category_id: "cat1".to_string(),
+            entry_date: "2026-06-01".to_string(),
+            description: "d1".to_string(),
+            base_id: "e1".to_string(),
+        },
+        MockEntry {
+            amount: 200,
+            kind: 2,
+            category_id: "cat1".to_string(),
+            entry_date: "2026-06-15".to_string(),
+            description: "d2".to_string(),
+            base_id: "e2".to_string(),
+        },
+        MockEntry {
+            amount: 300,
+            kind: 2,
+            category_id: "cat2".to_string(),
+            entry_date: "2026-06-10".to_string(),
+            description: "d3".to_string(),
+            base_id: "e3".to_string(),
+        },
     ];
     let filtered: Vec<_> = entries
         .iter()
-        .filter(|e| e.category_id == "cat1" && e.entry_date.as_str() >= "2026-06-01" && e.entry_date.as_str() <= "2026-06-30")
+        .filter(|e| {
+            e.category_id == "cat1"
+                && e.entry_date.as_str() >= "2026-06-01"
+                && e.entry_date.as_str() <= "2026-06-30"
+        })
         .collect();
     assert_eq!(filtered.len(), 2);
     let total: i64 = filtered.iter().map(|e| e.amount).sum();
@@ -265,9 +364,30 @@ async fn category_drilldown_returns_entries_in_range() {
 #[tokio::test]
 async fn category_drilldown_sums_total() {
     let entries = vec![
-        MockEntry { amount: 50, kind: 2, category_id: "cat1".to_string(), entry_date: "2026-06-01".to_string(), description: "d1".to_string(), base_id: "e1".to_string() },
-        MockEntry { amount: 75, kind: 2, category_id: "cat1".to_string(), entry_date: "2026-06-05".to_string(), description: "d2".to_string(), base_id: "e2".to_string() },
-        MockEntry { amount: 25, kind: 1, category_id: "cat1".to_string(), entry_date: "2026-06-10".to_string(), description: "d3".to_string(), base_id: "e3".to_string() },
+        MockEntry {
+            amount: 50,
+            kind: 2,
+            category_id: "cat1".to_string(),
+            entry_date: "2026-06-01".to_string(),
+            description: "d1".to_string(),
+            base_id: "e1".to_string(),
+        },
+        MockEntry {
+            amount: 75,
+            kind: 2,
+            category_id: "cat1".to_string(),
+            entry_date: "2026-06-05".to_string(),
+            description: "d2".to_string(),
+            base_id: "e2".to_string(),
+        },
+        MockEntry {
+            amount: 25,
+            kind: 1,
+            category_id: "cat1".to_string(),
+            entry_date: "2026-06-10".to_string(),
+            description: "d3".to_string(),
+            base_id: "e3".to_string(),
+        },
     ];
     let total: i64 = entries.iter().map(|e| e.amount).sum();
     assert_eq!(total, 150);
@@ -277,7 +397,8 @@ async fn category_drilldown_sums_total() {
 
 #[tokio::test]
 async fn yearly_summary_top_categories_sorted_desc() {
-    let mut category_sums: std::collections::HashMap<String, i64> = std::collections::HashMap::new();
+    let mut category_sums: std::collections::HashMap<String, i64> =
+        std::collections::HashMap::new();
     category_sums.insert("cat1".to_string(), 500);
     category_sums.insert("cat2".to_string(), 1200);
     category_sums.insert("cat3".to_string(), 300);
@@ -297,9 +418,30 @@ async fn yearly_summary_top_categories_sorted_desc() {
 #[tokio::test]
 async fn yearly_summary_biggest_transaction_found() {
     let entries = vec![
-        MockEntry { amount: 100, kind: 2, category_id: "c1".to_string(), entry_date: "2026-01-01".to_string(), description: "small".to_string(), base_id: "e1".to_string() },
-        MockEntry { amount: 5000, kind: 2, category_id: "c2".to_string(), entry_date: "2026-06-15".to_string(), description: "biggest".to_string(), base_id: "e2".to_string() },
-        MockEntry { amount: 300, kind: 2, category_id: "c1".to_string(), entry_date: "2026-03-10".to_string(), description: "medium".to_string(), base_id: "e3".to_string() },
+        MockEntry {
+            amount: 100,
+            kind: 2,
+            category_id: "c1".to_string(),
+            entry_date: "2026-01-01".to_string(),
+            description: "small".to_string(),
+            base_id: "e1".to_string(),
+        },
+        MockEntry {
+            amount: 5000,
+            kind: 2,
+            category_id: "c2".to_string(),
+            entry_date: "2026-06-15".to_string(),
+            description: "biggest".to_string(),
+            base_id: "e2".to_string(),
+        },
+        MockEntry {
+            amount: 300,
+            kind: 2,
+            category_id: "c1".to_string(),
+            entry_date: "2026-03-10".to_string(),
+            description: "medium".to_string(),
+            base_id: "e3".to_string(),
+        },
     ];
     let biggest = entries.iter().max_by_key(|e| e.amount);
     assert!(biggest.is_some());
@@ -310,9 +452,30 @@ async fn yearly_summary_biggest_transaction_found() {
 #[tokio::test]
 async fn yearly_summary_month_maps_complete_12_months() {
     let entries = vec![
-        MockEntry { amount: 1000, kind: 1, category_id: "c1".to_string(), entry_date: "2026-01-15".to_string(), description: "jan".to_string(), base_id: "e1".to_string() },
-        MockEntry { amount: 2000, kind: 1, category_id: "c1".to_string(), entry_date: "2026-06-15".to_string(), description: "jun".to_string(), base_id: "e2".to_string() },
-        MockEntry { amount: 500, kind: 2, category_id: "c1".to_string(), entry_date: "2026-12-01".to_string(), description: "dec".to_string(), base_id: "e3".to_string() },
+        MockEntry {
+            amount: 1000,
+            kind: 1,
+            category_id: "c1".to_string(),
+            entry_date: "2026-01-15".to_string(),
+            description: "jan".to_string(),
+            base_id: "e1".to_string(),
+        },
+        MockEntry {
+            amount: 2000,
+            kind: 1,
+            category_id: "c1".to_string(),
+            entry_date: "2026-06-15".to_string(),
+            description: "jun".to_string(),
+            base_id: "e2".to_string(),
+        },
+        MockEntry {
+            amount: 500,
+            kind: 2,
+            category_id: "c1".to_string(),
+            entry_date: "2026-12-01".to_string(),
+            description: "dec".to_string(),
+            base_id: "e3".to_string(),
+        },
     ];
     let mut month_income_map = vec![0i64; 12];
     let mut month_expense_map = vec![0i64; 12];
@@ -330,10 +493,10 @@ async fn yearly_summary_month_maps_complete_12_months() {
         }
     }
 
-    assert_eq!(month_income_map[0], 1000);  // Jan
-    assert_eq!(month_income_map[5], 2000);  // Jun
+    assert_eq!(month_income_map[0], 1000); // Jan
+    assert_eq!(month_income_map[5], 2000); // Jun
     assert_eq!(month_expense_map[11], 500); // Dec
-    // All other months should be 0
+                                            // All other months should be 0
     for (i, &val) in month_income_map.iter().enumerate() {
         if i != 0 && i != 5 {
             assert_eq!(val, 0, "month_income_map[{}] should be 0", i);
@@ -351,8 +514,16 @@ async fn yearly_summary_month_maps_complete_12_months() {
 // ---------------------------------------------------------------------------
 
 fn compute_net_from_entries(entries: &[MockEntry]) -> (i64, i64, i64) {
-    let income: i64 = entries.iter().filter(|e| e.kind == 1).map(|e| e.amount).sum();
-    let expense: i64 = entries.iter().filter(|e| e.kind == 2).map(|e| e.amount).sum();
+    let income: i64 = entries
+        .iter()
+        .filter(|e| e.kind == 1)
+        .map(|e| e.amount)
+        .sum();
+    let expense: i64 = entries
+        .iter()
+        .filter(|e| e.kind == 2)
+        .map(|e| e.amount)
+        .sum();
     let net = income.saturating_sub(expense);
     (income, expense, net)
 }

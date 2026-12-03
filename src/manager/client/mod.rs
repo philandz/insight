@@ -4,9 +4,9 @@ use crate::pb::service::budget::{
 };
 use crate::pb::service::category::category_service_client::CategoryServiceClient;
 use crate::pb::service::category::{BudgetPlan, GetPlanRangeRequest};
-use crate::pb::service::entry::{PeriodTotalsRequest, PeriodTotalsRow};
 use crate::pb::service::entry::entry_service_client::EntryServiceClient;
 use crate::pb::service::entry::ListParams;
+use crate::pb::service::entry::{PeriodTotalsRequest, PeriodTotalsRow};
 use tonic::transport::Channel;
 
 pub struct EntryClient {
@@ -73,7 +73,11 @@ impl BudgetClient {
         })
     }
 
-    pub async fn list_budgets(&mut self, org_id: &str, user_id: &str) -> Result<crate::pb::service::budget::ListBudgetsResponse, tonic::Status> {
+    pub async fn list_budgets(
+        &mut self,
+        org_id: &str,
+        user_id: &str,
+    ) -> Result<crate::pb::service::budget::ListBudgetsResponse, tonic::Status> {
         let mut req = tonic::Request::new(ListBudgetsRequest {
             org_id: org_id.to_string(),
             params: None,
