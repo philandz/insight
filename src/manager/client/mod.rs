@@ -125,6 +125,7 @@ impl BudgetClient {
     }
 }
 
+#[allow(clippy::result_large_err)]
 fn set_user<T>(req: &mut tonic::Request<T>, user_id: &str) -> Result<(), tonic::Status> {
     req.metadata_mut().insert(
         "x-user-id",

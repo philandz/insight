@@ -146,8 +146,8 @@ pub fn compute(
         }
         let begin = start_of(key);
         let mut carry = 0i64;
-        for i in begin..t {
-            let s = spent[i].get(key).copied().unwrap_or(0);
+        for (i, period) in spent.iter().enumerate().take(t).skip(begin) {
+            let s = period.get(key).copied().unwrap_or(0);
             carry = (planned_of(i, key) + carry - s).max(0);
         }
         carry

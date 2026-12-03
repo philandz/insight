@@ -382,7 +382,7 @@ impl InsightBiz {
         }
 
         let mut sorted: Vec<(String, i64)> = category_sums.into_iter().collect();
-        sorted.sort_by(|a, b| b.1.cmp(&a.1));
+        sorted.sort_by_key(|b| std::cmp::Reverse(b.1));
         let top_categories: Vec<CategoryTotal> = sorted
             .into_iter()
             .take(5)
